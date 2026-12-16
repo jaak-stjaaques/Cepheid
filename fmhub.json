@@ -1,0 +1,12 @@
+{
+  "what": "A pulsar synth: every note a train of short blips with silence between them. Slow, a rhythm you can count; fast, a tone. PULSE from TONE down 11 octaves, FORMANT following the key, 7 shapes in 6 windows, 1 to 8 waves a blip, SWEEP; MASK patterns and chances, GHOST, DRIFT, SPREAD; four voices, each at its own rate (polyrhythms). SEL: HOLD, or DIVE (five octaves down while held). Then a resonator bank, a delay locked to the pulse and a spring reverb, in series.",
+  "kinds": [
+    "synth",
+    "experimental"
+  ],
+  "play": "https://joakimeriksson.github.io/fm1-emu/",
+  "cheat": "https://github.com/jaak-stjaaques/Cepheid/blob/main/docs/OPERATOR-MANUAL.md",
+  "image": "docs/fmhub-card.png",
+  "color": "#FFC448",
+  "sounds": "presets"
+}
