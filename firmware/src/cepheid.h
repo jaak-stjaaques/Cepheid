@@ -207,6 +207,7 @@ static voice_t vo[NVOI];
 static uint32_t age_ctr;
 static int32_t newest = -1;
 static int32_t blip_flash;
+static int32_t vshare = Q15;                    /* each voice's share of the level (Q15) */
 
 static void voice_start(uint32_t i, uint8_t note, int32_t pitch, uint8_t legato)
 {
@@ -446,11 +447,12 @@ static void voice_setup(vblock_t *vb, voice_t *v, int32_t vib, int32_t l_form, i
     vb->win = &window_q15[(window % WINDOWS) * 257u];
     vb->shape = (uint8_t)(shape % SHAPES);
     v->inc_now = vb->inc + (uint32_t)(int32_t)(((int64_t)vb->inc * v->ij) >> 15);
-    /* sparse blips sound quieter than a tone: louder by the square root of how much of the pulse is silent, up to x4
-     * (+12 dB). (formant waves a pulse / CYCLES: how many blips would fit in one pulse) */
+    /* sparse blips sound quieter than a tone: louder by the square root of how much of the pulse is silent, up to
+     * x2.5 (+8 dB: more drives the limiter hard and it distorts). (formant waves a pulse / CYCLES: how many blips
+     * would fit in one pulse) */
     uint32_t fit = finc / (vb->inc ? vb->inc : 1u) * 64u / c;   /* (x 64) */
     uint32_t lift = fit > 64u ? isqrt_u32(fit) : 8u;            /* (x 8) */
-    if (lift > 32u) lift = 32u;
+    if (lift > 20u) lift = 20u;
     amp = amp * (int32_t)lift >> 3;
     vb->amp0 = v->amp;
     vb->amp_step = (amp - v->amp) / (int32_t)SUB;
@@ -493,6 +495,7 @@ static inline int32_t pulsaret(const vblock_t *vb, voice_t *v)   /* one sample o
 static struct { int32_t y1, y2, c1, c2, g, lev; } res[NRES];
 static int32_t res_in_lp, res_in_prev, res_out, res_out_prev;
 static uint32_t res_half;
+static int32_t res_agc = Q15;                   /* the resonators' input, turned down when they ring too hot */
 static void res_tune(uint32_t i, int32_t p, int32_t r_q30, uint32_t gq15)   /* (they run at half the rate) */
 {
     static int32_t last_p[NRES] = {-1, -1, -1, -1}, last_r[NRES];
@@ -592,6 +595,13 @@ static void cepheid_block(int32_t *out, uint32_t frames)
         /* ---- the voices: envelope, glide, their numbers for this block */
         vblock_t vb[NVOI];
         uint32_t nv = mono ? 1u : NVOI;
+        /* more voices sounding, each quieter (1 / sqrt of how many: four held notes about as loud as one), gliding */
+        {
+            static const int32_t share[NVOI + 1u] = {Q15, Q15, 23170, 18919, 16384};
+            uint32_t on = 0;
+            for (uint32_t i = 0; i < nv; i++) on += vo[i].gate || vo[i].held || vo[i].env > 0;
+            vshare += (share[on] - vshare) >> 5;
+        }
         for (uint32_t i = 0; i < NVOI; i++) {
             voice_t *v = &vo[i];
             if (i >= nv) { v->gate = 0; v->held = 0; v->env = 0; }
@@ -601,7 +611,7 @@ static void cepheid_block(int32_t *out, uint32_t frames)
             } else { v->env = mul15(v->env, rel_fall); if (v->env < 24) v->env = 0; }
             if (glide_k >= 65536 || !mono) v->pitch = v->target;
             else { int32_t d = v->target - v->pitch; int32_t st = (int32_t)(((int64_t)d * glide_k) >> 16); v->pitch += st ? st : d > 0 ? 1 : d < 0 ? -1 : 0; }
-            voice_setup(&vb[i], v, vib, l_form, poct, mul15(v->env, voice_lvl));
+            voice_setup(&vb[i], v, vib, l_form, poct, mul15(mul15(v->env, voice_lvl), vshare));
             voice_pub[i] = v->env > 300 ? v->pitch : -1;
             voice_lev_pub[i] = v->env;
             voice_pan_pub[i] = v->pl - v->pr;
@@ -676,7 +686,7 @@ static void cepheid_block(int32_t *out, uint32_t frames)
                 if (res_half) {
                     int32_t x0 = (mono_in + res_in_prev) >> 1;
                     res_in_lp += (int32_t)(((int64_t)(x0 - res_in_lp) * rbk) >> 16);
-                    int32_t x = res_in_lp, acc = 0;
+                    int32_t x = mul15(res_in_lp, res_agc), acc = 0;
                     for (uint32_t i = 0; i < NRES; i++) {
                         int64_t acc64 = (int64_t)res[i].c1 * res[i].y1 - (int64_t)res[i].c2 * res[i].y2 + (((int64_t)res[i].g * x) >> 1);
                         int32_t y = (int32_t)(acc64 >= 0 ? acc64 >> 29 : -((-acc64) >> 29));   /* (towards zero: no
@@ -753,6 +763,15 @@ static void cepheid_block(int32_t *out, uint32_t frames)
         /* ---- once a block: the screen's numbers */
         blip_flash = mul15(blip_flash, 31800);
         blip_pub = blip_flash;
+        /* the resonators' guard: when they ring near their ceiling (a tone fed into a long ring builds up and up),
+         * what goes into them turns down, fast; it comes back slowly. Short blips still set them ringing in full. */
+        {
+            int32_t pk = 0;
+            for (uint32_t i = 0; i < NRES; i++) if (res[i].lev > pk) pk = res[i].lev;
+            if (pk > 40000) res_agc -= res_agc >> 3;
+            else if (pk < 28000) res_agc += (Q15 - res_agc) >> 8;
+            if (res_agc < 300) res_agc = 300;
+        }
         for (uint32_t i = 0; i < NRES; i++) { res_lev_pub[i] = res[i].lev; res[i].lev -= res[i].lev >> 4; }
         dly_lev_pub = dpk > dly_lev_pub ? dpk : dly_lev_pub - (dly_lev_pub >> 5);
         spr_lev_pub = spk > spr_lev_pub ? spk : spr_lev_pub - (spr_lev_pub >> 5);

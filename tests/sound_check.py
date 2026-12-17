@@ -9,7 +9,8 @@
   RHYTHM    PULSE turned down: C4 blips at its own pitch divided by 2^octaves; MASK 1 IN 2 halves them, DUST leaves
             out most of them
   POLY      a C, an E and a G at RHYTHM: three rates at once (a polyrhythm), more blips than one note alone
-  HOLD      SEL tapped: the notes go on after the keys are let go; tapped again: they end
+  HOLD      SEL tapped: the notes go on after the keys are let go; tapped again: they end. Five notes held in every
+            sound: about as loud as one (within 6 dB), under the ceiling
   DIVE      SEL held at TONE: the pulse sinks to a rhythm you can count; let go, it comes back to a tone
   SHAPES    every SHAPE and every WINDOW heard, under the ceiling
   EFFECTS   each effect alone: the RESONATOR rings on after the note, the DELAY repeats a pulse later, the SPRING
@@ -162,6 +163,19 @@ def hold():
     a = run("hold", DRY + ["500 btn 3", "1000 keys 0x80", "1500 keys 0", "3000 btn 3"], 5000)
     held, gone = rms(seg(a, 2.0, 2.9)), rms(seg(a, 4.2, 4.9))
     check(held > 500 and gone < 30, f"SEL: the note goes on with the key let go (RMS {held:.0f}); SEL again: it ends ({gone:.0f})")
+    # five notes held (the fifth takes a voice) against one: about as loud, under the ceiling, in every sound
+    for i, name in enumerate(FACTORY):
+        pre = [f"100 enc {E_PRE} {i}"] if i else []
+        one = run(f"hold1_{i}", pre + ["1000 keys 0x80", "5000 keys 0"], 5500)
+        keys = [1, 1 << 3, 1 << 26, 1 << 12, 1 << 4]
+        lines = pre + ["800 btn 3"]
+        for k, bit in enumerate(keys):
+            lines += [f"{1000 + k * 200} keys {bit}", f"{1100 + k * 200} keys 0"]
+        five = run(f"hold5_{i}", lines, 5500)
+        a, b = loud(seg(one, 2.5, 5.0)), loud(seg(five, 2.5, 5.0))
+        pk = max(abs(v) for v in five)
+        db = 20 * math.log10(max(b, 1) / max(a, 1))
+        check(db < 6 and pk <= 17500, f"{name:14s} five notes held: {db:+.1f} dB against one note, PEAK {pk}")
 
 
 def dive():

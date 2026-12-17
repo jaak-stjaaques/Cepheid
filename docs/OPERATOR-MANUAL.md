@@ -253,11 +253,14 @@ DOUBLE, BACKWARDS). The SEQ and the motion are not saved with the sound.
 
 ## Safe for your ears
 
-The output goes through a DC blocker, a peak limiter and a soft ceiling at about −6 dB. Short blips at a slow PULSE are
-made louder (up to +12 dB) so a rhythm sounds about as loud as a tone; the limiter catches them. The sound check
-(`tests/sound_check.py`) plays everything turned up at once (four voices at TONE, every effect at full, DRIFT, SPREAD,
-the LFO, a fast arp), at TONE and at RHYTHM: the peak stays under the ceiling. The HOME light comes on while the
-limiter is pulling hard.
+The output goes through a DC blocker, a peak limiter and a soft ceiling at about −6 dB. The more voices sound at once,
+the quieter each one is, so a chord held with HOLD is about as loud as a single note. Short blips at a slow PULSE are
+made a little louder (up to +8 dB) so a rhythm keeps up with a tone. The resonators turn down what goes into them when
+they ring too hot (a tone fed into a long RING), so they never clip.
+
+The sound check (`tests/sound_check.py`) plays everything turned up at once (four voices at TONE, every effect at full,
+DRIFT, SPREAD, the LFO, a fast arp), at TONE and at RHYTHM, and five notes held in every sound: the peak stays under
+the ceiling. The HOME light comes on while the limiter is pulling hard.
 
 ## MIDI
 
