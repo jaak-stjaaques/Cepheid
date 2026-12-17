@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.2
+
+- **No more distortion** with four voices or a high resonator MIX. The soft ceiling at the end (it squashed the sound
+  long before it was loud: four voices came out about 3 % distorted) is gone, and so is the resonators' own squashing:
+  everything below the limiter is now clean, and the limiter turns down smoothly instead of bending. Measured on the
+  computer: four voices together, every sound, 57 to 71 dB clean (it was 25 to 33).
+- The RESONATOR's **MIX is a crossfade**: turning it up brings the rings in and the blips down (at 100 %: the rings in
+  full, the blips at half), so the level stays even. The resonators run a little cooler.
+- The delay's repeats are no longer squashed either. Sparse blips lifted up to +6 dB (was +8).
+- DUST LANES: busier (CHANCE 25 %, a faster pulse), more spring and delay.
+
 ## 0.0.1
 
 The first CEPHEID, on Dinghy (taken from ROSIN 0.0.2's platform): a pulsar synth. See

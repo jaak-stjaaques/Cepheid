@@ -155,7 +155,8 @@ blip sets them ringing between the blips; at TONE they colour the sound, and dri
 - **RING** (knob 2): how long they ring, 60 ms to 13 s.
 - **BRIGHT** (knob 3): how bright the blips are when they reach the resonators: dark wakes only the low ones, bright
   all of them.
-- **MIX** (knob 4): how much of them you hear, **OFF** to 100 %. The blips themselves always sound too.
+- **MIX** (knob 4): the blips against the rings, **OFF** to 100 %. Turning it up brings the rings in and the blips
+  down (at 100 %, the rings in full and the blips at half), so the level stays even.
 
 The picture: the four resonators on a line of pitches, C1 to C8, each a bar that grows while it rings.
 
@@ -253,10 +254,11 @@ DOUBLE, BACKWARDS). The SEQ and the motion are not saved with the sound.
 
 ## Safe for your ears
 
-The output goes through a DC blocker, a peak limiter and a soft ceiling at about −6 dB. The more voices sound at once,
-the quieter each one is, so a chord held with HOLD is about as loud as a single note. Short blips at a slow PULSE are
-made a little louder (up to +8 dB) so a rhythm keeps up with a tone. The resonators turn down what goes into them when
-they ring too hot (a tone fed into a long RING), so they never clip.
+The output goes through a DC blocker and a smooth peak limiter, with a hard stop at about −6 dB behind it. Below the
+limiter nothing bends the sound: no soft clipping anywhere, so a chord stays clean. The more voices sound at once, the
+quieter each one is, so a chord held with HOLD is about as loud as a single note. Short blips at a slow PULSE are made a
+little louder (up to +6 dB) so a rhythm keeps up with a tone. The resonators turn down what goes into them when they
+ring too hot (a tone fed into a long RING), so they never clip.
 
 The sound check (`tests/sound_check.py`) plays everything turned up at once (four voices at TONE, every effect at full,
 DRIFT, SPREAD, the LFO, a fast arp), at TONE and at RHYTHM, and five notes held in every sound: the peak stays under
