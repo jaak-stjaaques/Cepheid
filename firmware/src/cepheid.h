@@ -19,7 +19,7 @@
  *   THE EFFECTS    in series, after the voices: a RESONATOR bank (four tuned resonators the blips strike), a DELAY
  *                  locked to the pulse (its echoes land a fraction of a pulse later, in the silences), a SPRING reverb
  *                  (two springs, the drip of their dispersion).
- *   THE LIMITER    last: a DC blocker, a peak limiter, a soft ceiling.
+ *   THE LIMITER    last: a DC blocker and a smooth peak limiter; below it the sound is never bent.
  *
  * Every number is an integer (no FPU): pitches in 1/256 semitone (Q8), levels Q15 (32768 = 1.0). The control rate is a
  * block of 16 frames; the voices run at the full 44.1 kHz, the springs at half of it. */
@@ -31,6 +31,8 @@
 #define NRES 4u                                 /* the resonators */
 #define DLY_N 65536u                            /* the delay: 1.49 s */
 #define SPR_N 2048u                             /* each spring: 93 ms at 22.05 kHz */
+#define LIM_T 14000                             /* the limiter turns down what goes over this */
+#define LIM_CEIL 16000                          /* and nothing goes over this */
 #define RES_GAIN 8u                             /* the resonators' gain over sqrt(1 - r) */
 #define NAP 12u                                 /* each spring's allpasses (the drip) */
 
@@ -448,11 +450,11 @@ static void voice_setup(vblock_t *vb, voice_t *v, int32_t vib, int32_t l_form, i
     vb->shape = (uint8_t)(shape % SHAPES);
     v->inc_now = vb->inc + (uint32_t)(int32_t)(((int64_t)vb->inc * v->ij) >> 15);
     /* sparse blips sound quieter than a tone: louder by the square root of how much of the pulse is silent, up to
-     * x2.5 (+8 dB: more drives the limiter hard and it distorts). (formant waves a pulse / CYCLES: how many blips
+     * x2 (+6 dB: more drives the limiter hard and it distorts). (formant waves a pulse / CYCLES: how many blips
      * would fit in one pulse) */
     uint32_t fit = finc / (vb->inc ? vb->inc : 1u) * 64u / c;   /* (x 64) */
     uint32_t lift = fit > 64u ? isqrt_u32(fit) : 8u;            /* (x 8) */
-    if (lift > 20u) lift = 20u;
+    if (lift > 16u) lift = 16u;
     amp = amp * (int32_t)lift >> 3;
     vb->amp0 = v->amp;
     vb->amp_step = (amp - v->amp) / (int32_t)SUB;
@@ -640,6 +642,7 @@ static void cepheid_block(int32_t *out, uint32_t frames)
             res_tune(i, p, rq, gq);
         }
         int32_t rmix = res_mix_q15, rbk = res_bright_k;
+        int32_t rdry = Q15 - (rmix >> 1);           /* (MIX 100 %: the blips at half, the rings in full) */
 
         /* ---- the delay: its time in pulses of the newest note, halved until it fits; it glides there */
         if (ref_inc) {
@@ -680,6 +683,7 @@ static void cepheid_block(int32_t *out, uint32_t frames)
                 dr += (y * (v->pr >> 1)) >> 14;
             }
             int32_t mono_in = (dl + dr) >> 1;
+            if (rdry < Q15) { dl = mul15(dl, rdry); dr = mul15(dr, rdry); }   /* (the RESONATOR's MIX: a crossfade) */
             /* the resonators, every other sample (they ring no higher than 5.3 kHz) */
             int32_t wet1 = 0;
             if (rmix) {
@@ -700,20 +704,21 @@ static void cepheid_block(int32_t *out, uint32_t frames)
                         if (ay > res[i].lev) res[i].lev = ay;
                     }
                     res_out_prev = res_out;
-                    res_out = softq(acc >> 2);   /* (four of them, each up to 3.0) */
+                    res_out = acc >> 2;         /* (four of them, kept under about 1.2 each by their guard: no
+                                                 * squashing here) */
                     wet1 = (res_out + res_out_prev) >> 1;
                 } else { res_in_prev = mono_in; wet1 = res_out; }
                 res_half ^= 1u;
                 wet1 = mul15(wet1, rmix);
             }
             /* the delay */
-            int32_t din = mono_in + wet1, wet2 = 0;
+            int32_t din = ((dl + dr) >> 1) + wet1, wet2 = 0;
             {
                 uint32_t rp = (dly_w << 8) - dly_q8, i0 = (rp >> 8) & (DLY_N - 1u), fr = rp & 255u;
                 int32_t a0 = dly_buf[i0], a1 = dly_buf[(i0 + 1u) & (DLY_N - 1u)];
                 int32_t e = (a0 + (((a1 - a0) * (int32_t)fr) >> 8)) * 2;
                 dly_lp += (int32_t)(((int64_t)(e - dly_lp) * dtk) >> 16);
-                dly_buf[dly_w & (DLY_N - 1u)] = (int16_t)(softq(din + mul15(dly_lp, dfb)) >> 1);
+                dly_buf[dly_w & (DLY_N - 1u)] = (int16_t)clampi((din + mul15(dly_lp, dfb)) >> 1, -32767, 32767);
                 dly_w++;
                 wet2 = mul15(dly_lp, dmix);
                 int32_t aw = wet2 < 0 ? -wet2 : wet2;
@@ -753,11 +758,14 @@ static void cepheid_block(int32_t *out, uint32_t frames)
                 int32_t a = o[c] < 0 ? -o[c] : o[c];
                 if (a > pk) pk = a;
             }
-            if (pk > lim_env) lim_env += (pk - lim_env) >> 1; else lim_env -= lim_env >> 12;
-            int32_t lg = lim_env > 12000 ? (int32_t)(393216000u / (uint32_t)lim_env) : Q15;
+            /* the limiter: its gain moves smoothly (a fraction of a ms down, 200 ms back up), so below LIM_T the sound passes
+             * untouched, and above it is turned down, not bent. Nothing here squashes a sound that is not too loud. */
+            if (pk > lim_env) lim_env += (pk - lim_env) >> 3; else lim_env -= lim_env >> 13;
+            int32_t lg = lim_env > LIM_T ? (int32_t)((uint32_t)LIM_T * 32768u / (uint32_t)lim_env) : Q15;
             for (uint32_t c = 0; c < 2u; c++) {
                 int32_t v = mul15(o[c], lg);
-                out[2u * (b + s) + c] += mul15(softq(v * 2), 16000);
+                out[2u * (b + s) + c] += clampi(v, -LIM_CEIL, LIM_CEIL);   /* (the last guard: a peak the limiter was too
+                                                                      * slow for) */
             }
         }
         /* ---- once a block: the screen's numbers */
@@ -768,8 +776,8 @@ static void cepheid_block(int32_t *out, uint32_t frames)
         {
             int32_t pk = 0;
             for (uint32_t i = 0; i < NRES; i++) if (res[i].lev > pk) pk = res[i].lev;
-            if (pk > 40000) res_agc -= res_agc >> 3;
-            else if (pk < 28000) res_agc += (Q15 - res_agc) >> 8;
+            if (pk > 30000) res_agc -= res_agc >> 3;
+            else if (pk < 21000) res_agc += (Q15 - res_agc) >> 8;
             if (res_agc < 300) res_agc = 300;
         }
         for (uint32_t i = 0; i < NRES; i++) { res_lev_pub[i] = res[i].lev; res[i].lev -= res[i].lev >> 4; }
@@ -780,7 +788,7 @@ static void cepheid_block(int32_t *out, uint32_t frames)
         if (win >= 2048u) {
             win = 0;
             out_lev_pub = lim_env;
-            lim_pub = lim_env > 12000 ? (int32_t)(393216000u / (uint32_t)lim_env) : Q15;
+            lim_pub = lim_env > LIM_T ? (int32_t)((uint32_t)LIM_T * 32768u / (uint32_t)lim_env) : Q15;
         }
     }
 }
