@@ -3,7 +3,7 @@
 """Draw CEPHEID's boot logo and pack it into a small RGB565 run-length bitmap: assets/cepheid-boot.png
 (240 x 240), assets/logo.png (480 x 480) and firmware/gen/cepheid_boot_logo.h (what the firmware draws).
 
-The logo: a star that breathes. A gold star in the middle, its glow, and rings round it that swell and shrink: some
+The logo: a gold star in the middle, its glow, and rings round it that swell and shrink: some
 bright and close (it breathes in), some faint and far (it breathes out). Under it, the light it sends: blips with
 silence between them, one of them missing."""
 

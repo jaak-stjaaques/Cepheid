@@ -18,7 +18,7 @@ Two things decide what you hear:
 Leave some blips out (**MASK**) and a steady pulse turns into a pattern, or sinks an octave. Every voice pulses at its
 own note's rate, so a chord played slowly is a **polyrhythm**.
 
-A *Cepheid* is a star that breathes: it swells and shrinks, brightening and dimming in a steady rhythm. Pulsars and
+A *Cepheid* is a star that swells and shrinks, brightening and dimming in a steady rhythm. Pulsars and
 Cepheids gave pulsar synthesis its name and CEPHEID its own.
 
 ```
