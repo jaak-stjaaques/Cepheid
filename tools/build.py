@@ -63,7 +63,7 @@ SCREEN_NAME = "CEPHEID"               # the update loader's screen (FM-1, ldr_sc
 SCREEN_COLOUR = 0xFE29              # the gold, #FFC448
 FM1_PRODUCT = "FM-1_537163"         # CEPHEID keeps this identity across releases
 PRODUCT = FM1_PRODUCT
-VERSION = "0.0.2"                   # APP_VER (a release build: --release X.Y)
+VERSION = "0.0.3"                   # APP_VER (a release build: --release X.Y)
 # CEPHEID's versions count up in the last place: 0.0.1, 0.0.2 ... The `build` branch keeps cepheid_VERSION.fwsc.
 
 

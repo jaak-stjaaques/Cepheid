@@ -36,7 +36,7 @@ and dimming in a steady rhythm.
 
 [Read the operator manual](docs/OPERATOR-MANUAL.md) · [Credits and licenses](LICENSING.md) · [Changelog](CHANGELOG.md)
 
-**Version 0.0.2** builds as `cepheid_0.0.2.fwsc` (on the `build` branch; a tagged release: `cepheid-0.0.2.fwsc`). The
+**Version 0.0.3** builds as `cepheid_0.0.3.fwsc` (on the `build` branch; a tagged release: `cepheid-0.0.3.fwsc`). The
 host tests and the sound check pass.
 
 ## Build

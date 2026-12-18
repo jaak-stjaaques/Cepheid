@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3
+
+- The boot screen: the line under the name ("A STAR THAT BREATHES") is gone; the manual and the Hub card show the new
+  boot screen.
+
 ## 0.0.2
 
 - **No more distortion** with four voices or a high resonator MIX. The soft ceiling at the end (it squashed the sound

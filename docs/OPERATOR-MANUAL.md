@@ -2,7 +2,7 @@
 
 ## The idea in one minute
 
-<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a gold star with blue rings round it, close and bright, far and faint; under it a row of small blips with one missing; CEPHEID, A STAR THAT BREATHES"></p>
+<p align="center"><img src="screenshots/boot.png" width="320" alt="The boot screen: a gold star with blue rings round it, close and bright, far and faint; under it a row of small blips with one missing; CEPHEID"></p>
 
 CEPHEID is a **pulsar synth** for the **M‑VAVE FM‑1**. Every note is a train of **short blips with silence between
 them**: a blip, a gap, a blip, a gap... Each blip (the **pulsaret**) is a few waves of a shape inside a little envelope.
