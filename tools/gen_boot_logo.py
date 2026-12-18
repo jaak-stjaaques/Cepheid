@@ -3,7 +3,7 @@
 """Draw CEPHEID's boot logo and pack it into a small RGB565 run-length bitmap: assets/cepheid-boot.png
 (240 x 240), assets/logo.png (480 x 480) and firmware/gen/cepheid_boot_logo.h (what the firmware draws).
 
-The logo: a star that breathes. A gold star in the middle, its glow, and rings round it that swell and shrink: some
+The logo: a gold star in the middle, its glow, and rings round it that swell and shrink: some
 bright and close (it breathes in), some faint and far (it breathes out). Under it, the light it sends: blips with
 silence between them, one of them missing."""
 
@@ -75,9 +75,6 @@ x = (240 * S - total) / 2
 for i, (ch, w) in enumerate(zip(text, widths)):
     d.text((x, 166 * S), ch, font=font, fill=INK)
     x += w + gap
-small = ImageFont.truetype(str(root / "assets/fonts/IBMPlexMono-Medium.ttf"), 9 * S)
-sub = "A STAR THAT BREATHES"
-d.text(((240 * S - d.textlength(sub, font=small)) / 2, 197 * S), sub, font=small, fill=mix(GOLD, 0.9))
 
 image = img.resize((240, 240), Image.LANCZOS)
 image = image.quantize(colors=96, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGB")

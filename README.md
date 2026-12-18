@@ -14,8 +14,8 @@
 
 CEPHEID is a **pulsar synth** for the **M‑VAVE FM‑1**. Every note is a train of short blips with silence between
 them. Slow, you hear each blip: a rhythm. Fast, they blur into a tone. Turn one knob and a rhythm becomes a note, or a
-note falls apart into a rhythm; the blips keep their colour all the way. *A Cepheid*: a star that breathes, brightening
-and dimming in a steady rhythm.
+note falls apart into a rhythm; the blips keep their colour all the way. *A Cepheid* is a star that brightens and
+dims in a steady rhythm.
 
 - **PULSE**: how often the blips come, from **TONE** (at the key's own pitch) down by up to 11 octaves (a blip every
   few seconds). Each voice pulses at its own note's rate: a chord played slowly is a **polyrhythm**.
@@ -36,7 +36,7 @@ and dimming in a steady rhythm.
 
 [Read the operator manual](docs/OPERATOR-MANUAL.md) · [Credits and licenses](LICENSING.md) · [Changelog](CHANGELOG.md)
 
-**Version 0.0.2** builds as `cepheid_0.0.2.fwsc` (on the `build` branch; a tagged release: `cepheid-0.0.2.fwsc`). The
+**Version 0.0.3** builds as `cepheid_0.0.3.fwsc` (on the `build` branch; a tagged release: `cepheid-0.0.3.fwsc`). The
 host tests and the sound check pass.
 
 ## Build
